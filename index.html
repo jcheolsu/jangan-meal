@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>장안대 오늘의 학식</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: #f5f3ee;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 40px;
+  }
+
+  .header { text-align: center; margin-bottom: 24px; }
+  .header .school { font-size: 13px; color: #999; margin-bottom: 6px; }
+  .header h1 { font-size: 28px; font-weight: 700; color: #1a1a1a; margin-bottom: 8px; }
+  .date-badge {
+    display: inline-block;
+    background: #eae8fc; color: #4a3fb5;
+    font-size: 14px; font-weight: 500;
+    padding: 5px 16px; border-radius: 20px;
+  }
+
+  .container { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 12px; }
+
+  .meal-card { background: #fff; border-radius: 16px; border: 0.5px solid rgba(0,0,0,0.09); overflow: hidden; }
+
+  .meal-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 13px 18px 10px;
+    border-bottom: 0.5px solid rgba(0,0,0,0.07);
+  }
+  .meal-icon { width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  .ic-k { background: #fff1e8; }
+  .ic-i { background: #e8f0ff; }
+  .ic-d { background: #e8fdf2; }
+  .ic-n { background: #f4e8ff; }
+
+  .meal-title { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+  .meal-tag { margin-left: auto; font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 6px; }
+  .tg-k { background: #fff1e8; color: #c05c00; }
+  .tg-i { background: #e8f0ff; color: #1a50b8; }
+  .tg-d { background: #e8fdf2; color: #087a3c; }
+  .tg-n { background: #f4e8ff; color: #6920ab; }
+
+  .meal-body { padding: 11px 18px 14px; }
+  .menu-row { display: flex; align-items: flex-start; gap: 9px; padding: 5px 0; }
+  .menu-row:not(:last-child) { border-bottom: 0.5px solid #f2f0ea; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 8px; flex-shrink: 0; }
+  .dk { background: #e8732a; } .di { background: #3a6ee8; } .dd { background: #2ab865; } .dn { background: #8a35d4; }
+  .menu-text { font-size: 14px; color: #2a2a2a; line-height: 1.55; }
+  .self-box { margin-top: 8px; background: #f8f7f3; border-radius: 8px; padding: 7px 11px; font-size: 12px; color: #888; }
+  .self-box b { color: #555; font-weight: 500; }
+
+  .loading-card { background: #fff; border-radius: 16px; border: 0.5px solid rgba(0,0,0,0.09); padding: 44px 24px; text-align: center; }
+  .spinner { width: 36px; height: 36px; border: 3px solid #e8e4f8; border-top-color: #6c5ce7; border-radius: 50%; animation: spin .85s linear infinite; margin: 0 auto 16px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { color: #777; font-size: 14px; }
+
+  .error-card { background: #fff5f5; border-radius: 16px; border: 0.5px solid #fca5a5; padding: 24px; text-align: center; color: #b91c1c; font-size: 14px; line-height: 1.7; }
+  .empty-card { background: #fafaf8; border-radius: 16px; border: 0.5px solid rgba(0,0,0,0.08); padding: 34px; text-align: center; color: #aaa; font-size: 14px; }
+
+  .refresh-btn { display: inline-flex; align-items: center; gap: 7px; margin-top: 20px; background: #6c5ce7; color: #fff; font-size: 14px; font-weight: 500; padding: 11px 24px; border-radius: 12px; border: none; cursor: pointer; transition: opacity .15s; }
+  .refresh-btn:hover { opacity: .88; }
+  .refresh-btn:active { opacity: .72; }
+
+  .source-note { margin-top: 18px; font-size: 11px; color: #ccc; text-align: center; }
+  .source-note a { color: #bbb; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="school">장안대학교</div>
+  <h1>🍽️ 오늘의 학식</h1>
+  <div class="date-badge" id="today-label">날짜 확인 중...</div>
+</div>
+
+<div class="container" id="menu-container">
+  <div class="loading-card"><div class="spinner"></div><div class="loading-text">메뉴 불러오는 중...</div></div>
+</div>
+
+<button class="refresh-btn" onclick="fetchMenu()">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+  새로고침
+</button>
+
+<div class="source-note">출처: <a href="https://www.jangan.ac.kr/jangan/341/subview.do" target="_blank">장안대학교 식단표</a></div>
+
+<script>
+const DAYS = ['일','월','화','수','목','금','토'];
+
+function getToday() {
+  const n = new Date();
+  return {
+    y: n.getFullYear(), mo: n.getMonth()+1, d: n.getDate(), day: n.getDay(),
+    label: `${n.getFullYear()}년 ${n.getMonth()+1}월 ${n.getDate()}일 (${DAYS[n.getDay()]})`
+  };
+}
+
+function parseMenuFromHTML(html, dayOfWeek) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, 'text/html');
+
+  // 월=1, 화=2, 수=3, 목=4, 금=5, 토=6, 일=7  (헤더 행 기준 td index)
+  const colMap = {1:1,2:2,3:3,4:4,5:5,6:6,0:7};
+  const col = colMap[dayOfWeek];
+
+  const result = { korean:[], international:[], deli:[], selfCorner:'', dinner:[] };
+
+  const keyMap = {
+    '중식_KOREAN': 'korean',
+    '중식_INTERNATIONAL': 'international',
+    '중식_DELI': 'deli',
+    '중식/셀프코너': 'self',
+    '석식_한식 및 일품': 'dinner',
+    '석식_한식': 'dinner',
+  };
+
+  const rows = doc.querySelectorAll('table tr');
+  rows.forEach(row => {
+    const cells = Array.from(row.querySelectorAll('td'));
+    if (cells.length < 2) return;
+
+    const typeRaw = cells[0].textContent.trim().replace(/\s+/g, ' ');
+    const key = Object.keys(keyMap).find(k => typeRaw.includes(k.replace('_',' ')) || typeRaw === k);
+    if (!key) return;
+
+    const mapped = keyMap[key];
+    const cell = cells[col];
+    if (!cell) return;
+
+    const raw = cell.innerHTML
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .trim();
+
+    if (!raw || raw.includes('등록된 식단내용이')) return;
+
+    const items = raw.split('\n').map(s => s.trim()).filter(Boolean);
+
+    if (mapped === 'self') result.selfCorner = items.join(' · ');
+    else result[mapped].push(...items);
+  });
+
+  return result;
+}
+
+function renderMenu(data, today) {
+  const c = document.getElementById('menu-container');
+
+  if (today.day === 0 || today.day === 6) {
+    c.innerHTML = `<div class="empty-card">주말에는 학식이 운영되지 않아요 😊<br><br>월요일에 다시 확인해보세요!</div>`;
+    return;
+  }
+  if (!data) {
+    c.innerHTML = `<div class="error-card">메뉴 데이터를 파싱하지 못했어요.<br>잠시 후 새로고침 해주세요.</div>`;
+    return;
+  }
+
+  const sections = [
+    {k:'korean',       icon:'🍚',ic:'ic-k',tg:'tg-k',dot:'dk',title:'중식 · 한식',       lbl:'한식'},
+    {k:'international',icon:'🍜',ic:'ic-i',tg:'tg-i',dot:'di',title:'중식 · 인터내셔널',lbl:'인터내셔널'},
+    {k:'deli',         icon:'🥗',ic:'ic-d',tg:'tg-d',dot:'dd',title:'중식 · 델리',       lbl:'델리'},
+    {k:'dinner',       icon:'🌙',ic:'ic-n',tg:'tg-n',dot:'dn',title:'석식 · 한식',       lbl:'석식'},
+  ];
+
+  let html = '', any = false;
+
+  sections.forEach(s => {
+    const items = data[s.k];
+    if (!items || items.length === 0) return;
+    any = true;
+
+    const rows = items.map(it =>
+      `<div class="menu-row"><div class="dot ${s.dot}"></div><div class="menu-text">${it}</div></div>`
+    ).join('');
+
+    const self = (s.k === 'korean' && data.selfCorner)
+      ? `<div class="self-box"><b>셀프코너</b> · ${data.selfCorner}</div>` : '';
+
+    html += `
+      <div class="meal-card">
+        <div class="meal-header">
+          <div class="meal-icon ${s.ic}">${s.icon}</div>
+          <div class="meal-title">${s.title}</div>
+          <div class="meal-tag ${s.tg}">${s.lbl}</div>
+        </div>
+        <div class="meal-body">${rows}${self}</div>
+      </div>`;
+  });
+
+  if (!any) html = `<div class="empty-card">오늘은 등록된 식단이 없어요 😅</div>`;
+  c.innerHTML = html;
+}
+
+async function fetchMenu() {
+  const c = document.getElementById('menu-container');
+  const today = getToday();
+  document.getElementById('today-label').textContent = today.label;
+
+  c.innerHTML = `<div class="loading-card"><div class="spinner"></div><div class="loading-text">메뉴 불러오는 중...</div></div>`;
+
+  const TARGET = 'https://www.jangan.ac.kr/jangan/341/subview.do';
+  const proxies = [
+    `https://corsproxy.io/?url=${encodeURIComponent(TARGET)}`,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(TARGET)}`,
+  ];
+
+  let html = null, lastErr = '알 수 없는 오류';
+
+  for (const proxy of proxies) {
+    try {
+      const res = await fetch(proxy, { signal: AbortSignal.timeout(12000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      if (text && text.includes('식단')) { html = text; break; }
+      throw new Error('식단 데이터 없음');
+    } catch (e) { lastErr = e.message; }
+  }
+
+  if (!html) {
+    c.innerHTML = `
+      <div class="error-card">
+        사이트에서 메뉴를 가져오지 못했어요 😢<br>
+        <small style="opacity:.65;display:block;margin-top:6px;">${lastErr}</small><br>
+        <a href="https://www.jangan.ac.kr/jangan/341/subview.do" target="_blank" style="font-size:13px;color:#b91c1c;">
+          직접 식단표 보기 →
+        </a>
+      </div>`;
+    return;
+  }
+
+  const data = parseMenuFromHTML(html, today.day);
+  renderMenu(data, today);
+}
+
+fetchMenu();
+</script>
+</body>
+</html>
